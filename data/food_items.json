@@ -1,0 +1,25 @@
+[
+    {
+        "id": 1,
+        "name": "Apple",
+        "amount": 8,
+        "unit": "pcs",
+        "threshold": 4,
+        "tags": [
+            "fruit",
+            "healthy",
+            "sweet"
+        ]
+    },
+    {
+        "id": 2,
+        "name": "Potato",
+        "amount": 3,
+        "unit": "pcs",
+        "threshold": 6,
+        "tags": [
+            "vegetable",
+            "healthy"
+        ]
+    }
+]
