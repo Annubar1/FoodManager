@@ -1,9 +1,13 @@
 import json
+from typing import Any
 
 from data_structs import FoodItem, Tags
 
 
-def save_to_file(data, fp):
+#IN: FoodItem,
+# OUT: FoodItem,
+
+def save_to_file(data: FoodItem | Any, fp):
     if "tags" in data:
         new_tags = []
         for tag in data["tags"]:
@@ -13,7 +17,7 @@ def save_to_file(data, fp):
     with open(fp, "w") as f:
         json.dump(data, f, indent=4)
 
-def load_from_file(fp) -> list[FoodItem]:
+def load_from_file(fp) -> list[FoodItem | Any]:
     with open(fp, "r") as f:
         data =  json.load(f)
 

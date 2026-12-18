@@ -16,7 +16,7 @@ class FoodItem(TypedDict):
     amount: int
     unit: str
     threshold: int
-    tags: list[Tags]
+    tags: list[str]
 
 class Recipe(TypedDict):
     id: int

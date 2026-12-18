@@ -1,15 +1,41 @@
 from data_structs import FoodItem, Recipe, Tags
-from helper import FoodManager
+from database_manager import Database
+
+# insert food item, retrieve food item, delete food item, add duplicate food item, add duplicate tag,
 
 TEST_ITEMS = [
-    ["Apple", 5, "pcs", 4, [Tags.FRUIT, Tags.HEALTHY, Tags.SWEET]],
-    ["Potato", 3, "pcs", 6, [Tags.VEGETABLE, Tags.HEALTHY]],
+    ["Apple", 5, "pcs", 4, ["fruit", "healthy", "sweet"]],
+    ["Potato", 3, "pcs", 6, ["vegetable", "healthy"]],
+    ["Milk", 1, "liter", 1, ["fluid", "dairy"]],
 ]
 
 
+class TestSuite():
+    def __init__(self) -> None:
+        self.db = Database()
 
-def test1(food_manager: FoodManager) -> list[FoodItem]:
-    list_of_items: list[FoodItem] = []
-    for item in TEST_ITEMS:
-        list_of_items.append(food_manager.create_food_item(item[0], item[1], item[2], item[3], item[4]))
-    return list_of_items
+
+    def add_items(self) -> None:
+
+        for item in TEST_ITEMS:
+            self.db.add_food_item(item[0], item[1], item[2], item[3], item[4])
+
+
+    def remove_item(self) -> None:
+        pass
+
+    def remove_tag(self) -> None:
+        pass
+
+    def add_tag(self) -> None:
+        pass
+
+    def get_items(self) -> list[FoodItem]:
+        return self.db.get_food_items()
+
+
+def run_tests() -> list[FoodItem]:
+    testsuite = TestSuite()
+
+    testsuite.add_items()
+    return testsuite.get_items()
