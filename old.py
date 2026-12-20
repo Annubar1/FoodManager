@@ -11,7 +11,7 @@ TEST_ITEMS = [
 ]
 
 
-class TestSuite():
+class OldSuite():
     def __init__(self) -> None:
         self.db = Database()
 
@@ -36,8 +36,8 @@ class TestSuite():
 
 
 
-def run_tests() -> None:
-    testsuite = TestSuite()
+def run_old() -> None:
+    testsuite = OldSuite()
 
     testsuite.add_items()
     print_food_items(testsuite.get_items())

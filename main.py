@@ -1,9 +1,8 @@
-from tests import run_tests
 
 
 def main():
 
-    run_tests()
+    pass
 
 
 

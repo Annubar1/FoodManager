@@ -8,9 +8,9 @@ from helper import create_food_item
 
 class Database:
 
-    def __init__(self) -> None:
+    def __init__(self, database_path: str = DATABASE_FILENAME) -> None:
 
-        self.filename = DATABASE_FILENAME
+        self.filename = database_path
         self.initialize()
 
 
