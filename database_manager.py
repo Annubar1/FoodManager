@@ -60,18 +60,21 @@ class Database:
             connection.close()
 
 
-    def add_food_item(self, name, amount, unit, threshold, tags) -> None:
+    def add_food_item(self, name: str, amount: float, unit: str, threshold: float, tags: list[str]) -> None:
         self.food_item_id = None
         with self.connection() as connection:
-            cursor = connection.execute(
+            result = connection.execute(
                 """
                 INSERT INTO food_items (name, amount, unit, threshold)
                 VALUES (?, ?, ?, ?)
                 ON CONFLICT(name) DO NOTHING
+                RETURNING id
                 """,
                 (name, amount, unit, threshold)
-            )
-            self.food_item_id = cursor.lastrowid
+            ).fetchone()
+
+            self.food_item_id = result["id"] if result else None
+
         for tag in tags:
             if self.food_item_id:
                 self.add_tag_to_food_item(self.food_item_id, tag)
@@ -98,7 +101,11 @@ class Database:
                 ).fetchone()["id"]
 
             connection.execute(
-                "INSERT INTO food_item_tags (food_item_id, tag_id) VALUES (?, ?)",
+                """
+                INSERT INTO food_item_tags (food_item_id, tag_id)
+                VALUES (?, ?)
+                ON CONFLICT(food_item_id, tag_id) DO NOTHING
+                """,
                 (food_id, tag_id)
             )
 
@@ -112,17 +119,23 @@ class Database:
             tag_id = connection.execute(
                 "SELECT id FROM tags WHERE name = ?",
                 (tag,)
-            )
+            ).fetchone()["id"]
 
             connection.execute(
-                "DELETE FROM food_item_tags WHERE food_id = ? AND tag_id = ?",
+                "DELETE FROM food_item_tags WHERE food_item_id = ? AND tag_id = ?",
                 (food_id, tag_id)
             )
 
 
-    def delete_food_item(self, item_id) -> None:
+    def delete_food_item(self, item_id: int) -> None:
 
         with self.connection() as connection:
+
+            connection.execute(
+                "DELETE FROM food_item_tags WHERE food_item_id = ?",
+                (item_id,)
+            )
+
             connection.execute(
                 "DELETE FROM food_items WHERE id = ?",
                 (item_id,)
