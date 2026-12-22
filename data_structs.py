@@ -11,7 +11,7 @@ class Tags(StrEnum):
     UNHEALTHY = "unhealthy"
 
 class FoodItem(TypedDict):
-    id: int
+    id: int|None
     name: str
     amount: int
     unit: str

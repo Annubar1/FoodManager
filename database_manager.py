@@ -3,7 +3,7 @@ from contextlib import contextmanager
 
 from constants import DATABASE_FILENAME
 from data_structs import FoodItem
-from helper import create_food_item
+from helper import make_food_item_list
 
 
 class Database:
@@ -60,24 +60,28 @@ class Database:
             connection.close()
 
 
-    def add_food_item(self, name: str, amount: float, unit: str, threshold: float, tags: list[str]) -> None:
+#expects a list of: name: str, amount: float, unit: str, threshold: float, tags: list[str]
+    def add_food_items(self, item_list: list[FoodItem]) -> None:
+
         self.food_item_id = None
-        with self.connection() as connection:
-            result = connection.execute(
-                """
-                INSERT INTO food_items (name, amount, unit, threshold)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT(name) DO NOTHING
-                RETURNING id
-                """,
-                (name, amount, unit, threshold)
-            ).fetchone()
 
-            self.food_item_id = result["id"] if result else None
+        for item in item_list:
+            with self.connection() as connection:
+                result = connection.execute(
+                    """
+                    INSERT INTO food_items (name, amount, unit, threshold)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(name) DO NOTHING
+                    RETURNING id
+                    """,
+                    (item["name"], item["amount"], item["unit"], item["threshold"])
+                ).fetchone()
 
-        for tag in tags:
-            if self.food_item_id:
-                self.add_tag_to_food_item(self.food_item_id, tag)
+                self.food_item_id = result["id"] if result else None
+
+            for tag in item["tags"]:
+                if self.food_item_id:
+                    self.add_tag_to_food_item(self.food_item_id, tag)
 
 
     def add_tag_to_food_item(self, food_id: int, tag: str) -> None:
@@ -142,31 +146,84 @@ class Database:
             )
 
 
-    def get_food_items(self) -> list[FoodItem]:
+    def get_food_items(self, ids: list[int] | None = None) -> list[FoodItem]:
 
         with self.connection() as connection:
-            cursor = connection.execute(
-                "SELECT * FROM food_items"
-            )
+
+            #The CONCAT is needed, because otherwise the tags wont be grouped in one item. Now they get returned as a string with | seperator
+            query = """
+                SELECT
+                    food_items.id,
+                    food_items.name,
+                    food_items.amount,
+                    food_items.unit,
+                    food_items.threshold,
+                    GROUP_CONCAT(tags.name, '|') AS tags
+                FROM food_items
+                LEFT JOIN food_item_tags
+                    ON food_items.id = food_item_tags.food_item_id
+                LEFT JOIN tags
+                    ON food_item_tags.tag_id = tags.id
+                GROUP BY food_items.id;
+            """
+
+            if ids is not None:
+                placeholders = ",".join("?" for _ in ids)
+                query = " ".join([query, f"SELECT * FROM food_items WHERE id IN ({placeholders})"])
+                cursor = connection.execute(query, ids)
+            else:
+                cursor = connection.execute(query)
 
             food_items: list[FoodItem] = []
 
-            for item in cursor.fetchall():
+            for row in cursor.fetchall():
 
-                tags = connection.execute("""
-                    SELECT tags.name
-                    FROM tags
-                    JOIN food_item_tags ON tags.id = food_item_tags.tag_id
-                    WHERE food_item_tags.food_item_id = ?
-                    """, (item["id"],))
+                item: FoodItem = {
+                        "id": row["id"],
+                        "name": row["name"],
+                        "amount": row["amount"],
+                        "unit": row["unit"],
+                        "threshold": row["threshold"],
+                        "tags": row["tags"].split("|") if row["tags"] else []
+                    }
 
-                food_items.append(create_food_item(
-                    item["id"],
-                    item["name"],
-                    item["amount"],
-                    item["unit"],
-                    item["threshold"],
-                    [tag["name"] for tag in tags])
-                )
+                food_items.append(item)
 
-            return food_items
+            return make_food_item_list(food_items)
+
+
+    def get_tags_for_food_item(self, food_id: int) -> list[str]:
+
+        with self.connection() as connection:
+
+            result = connection.execute("""
+                SELECT tags.name
+                FROM tags
+                JOIN food_item_tags ON tags.id = food_item_tags.tag_id
+                WHERE food_item_tags.food_item_id = ?
+                """, (food_id,)).fetchall()
+
+            tags = [tag["name"] for tag in result]
+
+            return tags
+
+
+#returns tuple(food_item[id], missing amount)
+    def generate_shopping_list(self) -> list[tuple[int,int]]:
+
+        with self.connection() as connection:
+            result = connection.execute(
+                """
+                SELECT *
+                FROM food_items
+                WHERE threshold IS NOT NULL
+                AND amount < threshold
+                """
+            )
+
+        food_items: list[tuple[int,int]] = []
+
+        for item in result.fetchall():
+            food_items.append((item["id"], (item["threshold"] - item["amount"])))
+
+        return food_items
