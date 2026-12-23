@@ -88,19 +88,9 @@ def test_add_tag(db):
     assert len(food_items[0]["tags"]) == len(TEST_ITEMS[0]["tags"]) + 1
 
 
-def create_shopping_list(db):
+def test_shopping_list(db):
     db.add_food_items(TEST_ITEMS)
 
-    shopping_list: list[tuple[int,int]] = db.generate_shopping_list()
+    shopping_list: list[FoodItem] = db.generate_shopping_list()
 
-    food_items: list[FoodItem] = db.get_food_items([item[0] for item in shopping_list])
-
-    shopping_items: list[tuple[FoodItem, int]] = []
-
-    for i, item in enumerate(food_items):
-        shopping_items.append((item, shopping_list[i][1]))
-
-    print(shopping_list)
-    print(shopping_items)
-
-    assert len(shopping_items) == 2
+    assert len(shopping_list) == 2

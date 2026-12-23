@@ -7,12 +7,14 @@ def print_food_items(items: list[FoodItem]):
         print(f"Name: {item["name"]}")
         print(f"Amount: {item['amount']}")
         print(f"Threshold: {item['threshold']}")
+        if "demand" in item:
+            print(f"Demand: {-item['demand']}")
         print("Tags: ")
         for tag in item["tags"]:
             print(f"- {tag}")
 
 
-def create_food_item(id: int|None, name: str, amount: int, unit: str, threshold: int, tags: list[str]) -> FoodItem:
+def create_food_item(id: int|None, name: str, amount: float, unit: str, threshold: float, tags: list[str], demand: float | None = None) -> FoodItem:
     item: FoodItem = {
         "id": id,
         "name": name,
@@ -21,6 +23,10 @@ def create_food_item(id: int|None, name: str, amount: int, unit: str, threshold:
         "threshold": threshold,
         "tags": tags,
             }
+
+    if demand is not None:
+        item["demand"] = demand
+
     return item
 
 

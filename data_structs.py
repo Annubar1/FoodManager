@@ -1,5 +1,5 @@
 from enum import StrEnum
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 
 class Tags(StrEnum):
@@ -13,9 +13,10 @@ class Tags(StrEnum):
 class FoodItem(TypedDict):
     id: int|None
     name: str
-    amount: int
+    amount: float
     unit: str
-    threshold: int
+    threshold: float
+    demand: NotRequired[float]
     tags: list[str]
 
 class Recipe(TypedDict):

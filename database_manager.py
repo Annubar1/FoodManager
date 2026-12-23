@@ -3,7 +3,7 @@ from contextlib import contextmanager
 
 from constants import DATABASE_FILENAME
 from data_structs import FoodItem
-from helper import make_food_item_list
+from helper import create_food_item, make_food_item_list
 
 
 class Database:
@@ -66,6 +66,7 @@ class Database:
         self.food_item_id = None
 
         for item in item_list:
+
             with self.connection() as connection:
                 result = connection.execute(
                     """
@@ -145,13 +146,13 @@ class Database:
                 (item_id,)
             )
 
-
-    def get_food_items(self, ids: list[int] | None = None) -> list[FoodItem]:
+#returns all items in database (in future dedicated filtering function better? and only filtering funcxtion? as filtering function without filter would be good)
+    def get_food_items(self, ids: list[int] | None = None, name: str | None = None) -> list[FoodItem]:
 
         with self.connection() as connection:
 
             #The CONCAT is needed, because otherwise the tags wont be grouped in one item. Now they get returned as a string with | seperator
-            query = """
+            start_query = """
                 SELECT
                     food_items.id,
                     food_items.name,
@@ -164,28 +165,34 @@ class Database:
                     ON food_items.id = food_item_tags.food_item_id
                 LEFT JOIN tags
                     ON food_item_tags.tag_id = tags.id
-                GROUP BY food_items.id;
             """
 
-            if ids is not None:
+            end_query = "GROUP BY food_items.id;"
+
+            if ids is not None and ids != []:
                 placeholders = ",".join("?" for _ in ids)
-                query = " ".join([query, f"SELECT * FROM food_items WHERE id IN ({placeholders})"])
+                filter_term = f"WHERE food_items.id IN ({placeholders})"
+
+                query = f"{start_query} {filter_term} {end_query}"
                 cursor = connection.execute(query, ids)
+
+            elif name is not None:
+                filter_term = "WHERE food_items.name LIKE ?"
+
+                query = f"{start_query} {filter_term} {end_query}"
+                cursor = connection.execute(query, (f"{name}%",))
+
             else:
+                query = f"{start_query} {end_query}"
                 cursor = connection.execute(query)
 
             food_items: list[FoodItem] = []
 
             for row in cursor.fetchall():
 
-                item: FoodItem = {
-                        "id": row["id"],
-                        "name": row["name"],
-                        "amount": row["amount"],
-                        "unit": row["unit"],
-                        "threshold": row["threshold"],
-                        "tags": row["tags"].split("|") if row["tags"] else []
-                    }
+                tags = row["tags"].split("|") if row["tags"] else []
+
+                item = create_food_item(row["id"], row["name"], row["amount"], row["unit"], row["threshold"], tags)
 
                 food_items.append(item)
 
@@ -208,22 +215,39 @@ class Database:
             return tags
 
 
-#returns tuple(food_item[id], missing amount)
-    def generate_shopping_list(self) -> list[tuple[int,int]]:
+#returns list with only items with demands
+    def generate_shopping_list(self) -> list[FoodItem]:
 
         with self.connection() as connection:
             result = connection.execute(
-                """
-                SELECT *
+            """
+                SELECT
+                    food_items.id,
+                    food_items.name,
+                    food_items.amount,
+                    food_items.unit,
+                    food_items.threshold,
+                    GROUP_CONCAT(tags.name, '|') AS tags
                 FROM food_items
+                LEFT JOIN food_item_tags
+                    ON food_items.id = food_item_tags.food_item_id
+                LEFT JOIN tags
+                    ON food_item_tags.tag_id = tags.id
                 WHERE threshold IS NOT NULL
                 AND amount < threshold
+                GROUP BY food_items.id;
                 """
             )
 
-        food_items: list[tuple[int,int]] = []
+            food_items: list[FoodItem] = []
 
-        for item in result.fetchall():
-            food_items.append((item["id"], (item["threshold"] - item["amount"])))
+            for row in result.fetchall():
+
+                demand = row["amount"] - row["threshold"]
+                tags = row["tags"].split("|") if row["tags"] else []
+
+                item = create_food_item(row["id"], row["name"], row["amount"], row["unit"], row["threshold"], tags, demand)
+
+                food_items.append(item)
 
         return food_items
