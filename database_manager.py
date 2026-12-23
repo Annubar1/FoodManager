@@ -17,7 +17,6 @@ class Database:
     def initialize(self) -> None:
 
         with self.connection() as connection:
-
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS food_items (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -60,13 +59,11 @@ class Database:
             connection.close()
 
 
-#expects a list of: name: str, amount: float, unit: str, threshold: float, tags: list[str]
     def add_food_items(self, item_list: list[FoodItem]) -> None:
 
         self.food_item_id = None
 
         for item in item_list:
-
             with self.connection() as connection:
                 result = connection.execute(
                     """
@@ -90,7 +87,6 @@ class Database:
         tag = tag.upper()
 
         with self.connection() as connection:
-
             connection.execute(
                 """
                 INSERT INTO tags (name)
@@ -120,7 +116,6 @@ class Database:
         tag = tag.upper()
 
         with self.connection() as connection:
-
             tag_id = connection.execute(
                 "SELECT id FROM tags WHERE name = ?",
                 (tag,)
@@ -135,7 +130,6 @@ class Database:
     def delete_food_item(self, item_id: int) -> None:
 
         with self.connection() as connection:
-
             connection.execute(
                 "DELETE FROM food_item_tags WHERE food_item_id = ?",
                 (item_id,)
@@ -146,11 +140,10 @@ class Database:
                 (item_id,)
             )
 
-#returns all items in database (in future dedicated filtering function better? and only filtering funcxtion? as filtering function without filter would be good)
+
     def get_food_items(self, ids: list[int] | None = None, name: str | None = None) -> list[FoodItem]:
 
         with self.connection() as connection:
-
             #The CONCAT is needed, because otherwise the tags wont be grouped in one item. Now they get returned as a string with | seperator
             start_query = """
                 SELECT
@@ -166,19 +159,16 @@ class Database:
                 LEFT JOIN tags
                     ON food_item_tags.tag_id = tags.id
             """
-
             end_query = "GROUP BY food_items.id;"
 
             if ids is not None and ids != []:
                 placeholders = ",".join("?" for _ in ids)
                 filter_term = f"WHERE food_items.id IN ({placeholders})"
-
                 query = f"{start_query} {filter_term} {end_query}"
                 cursor = connection.execute(query, ids)
 
             elif name is not None:
                 filter_term = "WHERE food_items.name LIKE ?"
-
                 query = f"{start_query} {filter_term} {end_query}"
                 cursor = connection.execute(query, (f"{name}%",))
 
@@ -189,30 +179,50 @@ class Database:
             food_items: list[FoodItem] = []
 
             for row in cursor.fetchall():
-
                 tags = row["tags"].split("|") if row["tags"] else []
-
                 item = create_food_item(row["id"], row["name"], row["amount"], row["unit"], row["threshold"], tags)
-
                 food_items.append(item)
 
             return make_food_item_list(food_items)
 
 
-    def get_tags_for_food_item(self, food_id: int) -> list[str]:
+    def get_food_items_filtered_for_tags(self, filter_tags: list[str]) -> list[FoodItem]:
+
+        if not filter_tags:
+                return []
+
+        filter_tags = [tag.upper() for tag in filter_tags]
+        placeholders = ",".join("?" for _ in filter_tags)
+
+        query = f"""
+                SELECT
+                    food_items.id,
+                    food_items.name,
+                    food_items.amount,
+                    food_items.unit,
+                    food_items.threshold,
+                    GROUP_CONCAT(tags.name, '|') AS tags
+                FROM food_items
+                LEFT JOIN food_item_tags
+                    ON food_items.id = food_item_tags.food_item_id
+                LEFT JOIN tags
+                    ON food_item_tags.tag_id = tags.id
+                GROUP BY food_items.id
+                HAVING SUM(
+                    CASE WHEN tags.name IN ({placeholders})
+                    THEN 1 ELSE 0 END
+                ) > 0
+            """
 
         with self.connection() as connection:
+            cursor = connection.execute(query, filter_tags)
+            food_items: list[FoodItem] = []
+            for row in cursor.fetchall():
+                tags = row["tags"].split("|") if row["tags"] else []
+                item = create_food_item(row["id"], row["name"], row["amount"], row["unit"], row["threshold"], tags)
+                food_items.append(item)
 
-            result = connection.execute("""
-                SELECT tags.name
-                FROM tags
-                JOIN food_item_tags ON tags.id = food_item_tags.tag_id
-                WHERE food_item_tags.food_item_id = ?
-                """, (food_id,)).fetchall()
-
-            tags = [tag["name"] for tag in result]
-
-            return tags
+            return make_food_item_list(food_items)
 
 
 #returns list with only items with demands
@@ -242,12 +252,9 @@ class Database:
             food_items: list[FoodItem] = []
 
             for row in result.fetchall():
-
                 demand = row["amount"] - row["threshold"]
                 tags = row["tags"].split("|") if row["tags"] else []
-
                 item = create_food_item(row["id"], row["name"], row["amount"], row["unit"], row["threshold"], tags, demand)
-
                 food_items.append(item)
 
         return food_items

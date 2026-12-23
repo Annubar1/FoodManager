@@ -94,3 +94,17 @@ def test_shopping_list(db):
     shopping_list: list[FoodItem] = db.generate_shopping_list()
 
     assert len(shopping_list) == 2
+
+def test_name_filtering(db):
+    db.add_food_items(TEST_ITEMS)
+
+    result = db.get_food_items(name="mi")
+
+    assert len(result) == 1
+
+def test_tag_filtering(db):
+    db.add_food_items(TEST_ITEMS)
+
+    result = db.get_food_items_filtered_for_tags(["vegetable", "dairy"])
+
+    assert len(result) == 2
