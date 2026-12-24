@@ -134,7 +134,6 @@ class Database:
                 "DELETE FROM food_item_tags WHERE food_item_id = ?",
                 (item_id,)
             )
-
             connection.execute(
                 "DELETE FROM food_items WHERE id = ?",
                 (item_id,)
