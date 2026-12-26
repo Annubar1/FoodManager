@@ -111,6 +111,34 @@ class Database:
             )
 
 
+    def update_food_item(self, food_id: int, name: str | None = None, amount: float | None = None, unit: str | None = None, threshold: float | None = None ):
+
+        updates = {
+            "name": name,
+            "amount": amount,
+            "unit": unit,
+            "threshold": threshold
+        }
+
+        updates = {key: value for key, value in updates.items() if value is not None}
+
+        if not updates:
+            return
+
+        placeholder = ", ".join(f"{key} = ?" for key in updates)
+
+        query = f"""
+            UPDATE food_items
+            SET {placeholder}
+            WHERE id = ?
+        """
+
+        values = (*updates.values(), food_id)
+
+        with self.connection() as connection:
+            connection.execute(query, values)
+
+
     def delete_tag(self, food_id: int, tag: str) -> None:
 
         tag = tag.upper()
