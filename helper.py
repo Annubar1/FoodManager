@@ -14,14 +14,14 @@ def print_food_items(items: list[FoodItem]):
             print(f"- {tag}")
 
 
-def create_food_item(id: int|None, name: str, amount: float, unit: str, threshold: float, tags: list[str], demand: float | None = None) -> FoodItem:
+def create_food_item(id: int|None = None, name: str = "", amount: float = 0.0, unit: str = "", threshold: float = 0.0, tags: list[str] | None = None, demand: float | None = None) -> FoodItem:
     item: FoodItem = {
         "id": id,
         "name": name,
         "amount": amount,
         "unit": unit,
         "threshold": threshold,
-        "tags": tags,
+        "tags": tags if tags is not None else [],
             }
 
     if demand is not None:
@@ -37,11 +37,11 @@ def make_food_item_list(items: list[FoodItem]) -> list[FoodItem]:
     for item in items:
         food_items.append(
             create_food_item(
-                item["id"],
-                item["name"],
-                item["amount"],
-                item["unit"],
-                item["threshold"],
-                item["tags"]
+                id=item["id"],
+                name=item["name"],
+                amount=item["amount"],
+                unit=item["unit"],
+                threshold=item["threshold"],
+                tags=item["tags"]
         ))
     return food_items

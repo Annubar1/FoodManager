@@ -76,10 +76,10 @@ class Database:
                 ).fetchone()
 
                 self.food_item_id = result["id"] if result else None
-
-            for tag in item["tags"]:
-                if self.food_item_id:
-                    self.add_tag_to_food_item(self.food_item_id, tag)
+            if "tags" in item:
+                for tag in item["tags"]:
+                    if self.food_item_id:
+                        self.add_tag_to_food_item(self.food_item_id, tag)
 
 
     def add_tag_to_food_item(self, food_id: int, tag: str) -> None:
@@ -144,15 +144,18 @@ class Database:
         tag = tag.upper()
 
         with self.connection() as connection:
-            tag_id = connection.execute(
+            cursor = connection.execute(
                 "SELECT id FROM tags WHERE name = ?",
                 (tag,)
-            ).fetchone()["id"]
+            ).fetchone()
 
-            connection.execute(
-                "DELETE FROM food_item_tags WHERE food_item_id = ? AND tag_id = ?",
-                (food_id, tag_id)
-            )
+            if cursor:
+                tag_id = cursor["id"]
+
+                connection.execute(
+                    "DELETE FROM food_item_tags WHERE food_item_id = ? AND tag_id = ?",
+                    (food_id, tag_id)
+                )
 
 
     def delete_food_item(self, item_id: int) -> None:
@@ -213,7 +216,7 @@ class Database:
             return make_food_item_list(food_items)
 
 
-    def get_food_items_filtered_for_tags(self, filter_tags: list[str]) -> list[FoodItem]:
+    def get_food_items_by_tags(self, filter_tags: list[str]) -> list[FoodItem]:
 
         if not filter_tags:
                 return []

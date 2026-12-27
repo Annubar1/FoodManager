@@ -10,11 +10,11 @@ from helper import create_food_item
 @pytest.fixture
 def test_items() -> list[FoodItem]:
     return [
-        create_food_item(None, "Apple", 5, "pcs", 4, ["fruit", "healthy", "sweet"]),
-        create_food_item(None, "Potato", 3, "pcs", 6, ["vegetable", "healthy"]),
-        create_food_item(None, "Milk", 1, "liter", 1, ["fluid", "dairy"]),
-        create_food_item(None, "Coffee", 0, "pcs", 1, ["breakfast", "drink"]),
-        create_food_item(None, "Coconut", 2, "pcs", 0, ["healthy", "dessert"]),
+        create_food_item(None, "Apple", 5.0, "pcs", 4.0, ["FRUIT", "HEALTHY", "SWEET"]),
+        create_food_item(None, "Potato", 3.0, "pcs", 6.0, ["VEGETABLE", "HEALTHY"]),
+        create_food_item(None, "Milk", 1.0, "liter", 1.0, ["DRINK", "DAIRY"]),
+        create_food_item(None, "Coffee", 0.0, "pcs", 1.0, ["BREAKFAST", "DRINK"]),
+        create_food_item(None, "Coconut", 2.0, "pcs", 0.0, ["HEALTHY", "DESSERT"]),
     ]
 
 

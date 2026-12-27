@@ -16,8 +16,6 @@ def test_add_food_item(populated_db):
     }
 
 
-
-
 def test_duplicate_food_item(populated_db, test_items):
     duplicate_item = test_items[1].copy()
     duplicate_item["unit"] = "FALSE UNIT"
@@ -30,3 +28,14 @@ def test_duplicate_food_item(populated_db, test_items):
     assert len(populated_db.get_food_items()) == len(test_items)
     assert result[0]["unit"] == test_items[1]["unit"]
     assert result[0]["threshold"] == test_items[1]["threshold"]
+
+
+def test_add_food_item_without_tags(populated_db):
+    food_item = create_food_item(name="test", amount=3, unit="liter", threshold=4)
+    populated_db.add_food_items([food_item])
+
+    assert populated_db.get_food_items(name="test")[0]["name"] == food_item["name"]
+    assert populated_db.get_food_items(name="test")[0]["amount"] == food_item["amount"]
+    assert populated_db.get_food_items(name="test")[0]["unit"] == food_item["unit"]
+    assert populated_db.get_food_items(name="test")[0]["threshold"] == food_item["threshold"]
+    assert populated_db.get_food_items(name="test")[0]["tags"] == food_item["tags"]
