@@ -3,7 +3,6 @@ from data_structs import FoodItem
 from database_manager import Database
 from helper import create_food_item
 
-
 #just run "uv run python -m pytest" in the cl
 
 
