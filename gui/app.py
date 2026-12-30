@@ -3,10 +3,12 @@ import customtkinter as ctk
 from data_structs import FoodItem
 from database_manager import Database
 from gui.components.create_single_components import (
-    create_entry,
-    create_label,
+    add_button,
+    add_entry,
+    add_label,
     make_clickable,
 )
+from helper import create_food_item
 
 # Run with: uv run python -m gui.app
 
@@ -29,13 +31,13 @@ class FoodItemCard(ctk.CTkFrame):
 
         make_clickable(self, self.handle_click)
 
-        create_label(self, text=value["name"], row=0, column=0, columnspan=3, on_click=self.handle_click)
-        create_label(self, text="Amount:", row=1, column=0, on_click=self.handle_click)
-        create_label(self, text=value["amount"], row=1, column=1, padx=(10,0), on_click=self.handle_click)
-        create_label(self, text=f" {value["unit"]}", row=1, column=2, padx=(0,10), on_click=self.handle_click)
-        create_label(self, text="Threshold:", row=2, column=0, on_click=self.handle_click)
-        create_label(self, text=value["threshold"], row=2, column=1, padx=(10,0), on_click=self.handle_click)
-        create_label(self, text=f" {value["unit"]}", row=2, column=2, padx=(0,10), on_click=self.handle_click)
+        add_label(self, text=value["name"], row=0, column=0, columnspan=3, on_click=self.handle_click)
+        add_label(self, text="Amount:", row=1, column=0, on_click=self.handle_click)
+        add_label(self, text=value["amount"], row=1, column=1, padx=(10,0), on_click=self.handle_click)
+        add_label(self, text=f" {value["unit"]}", row=1, column=2, padx=(0,10), on_click=self.handle_click)
+        add_label(self, text="Threshold:", row=2, column=0, on_click=self.handle_click)
+        add_label(self, text=value["threshold"], row=2, column=1, padx=(10,0), on_click=self.handle_click)
+        add_label(self, text=f" {value["unit"]}", row=2, column=2, padx=(0,10), on_click=self.handle_click)
 
 
     def handle_click(self, event) -> None:
@@ -58,7 +60,7 @@ class FoodItemList(ctk.CTkScrollableFrame):
 
 
 class DetailedPane(ctk.CTkFrame):
-    def __init__(self, master, value: FoodItem, on_save, update_list) -> None:
+    def __init__(self, master, value: FoodItem, title: str, on_save, update_list, on_delete) -> None:
         super().__init__(master)
 
         self.grid_columnconfigure(0, weight=1)
@@ -68,19 +70,20 @@ class DetailedPane(ctk.CTkFrame):
         self.value = value.copy()
         self.on_save = on_save
         self.update_list = update_list
+        self.on_delete = on_delete
 
+        add_label(self, text=title, row=0, column=0, columnspan=3)
+        self.name = add_entry(self, text=value["name"], row=1, column=0, columnspan=3)
+        add_label(self, text="Amount:", row=2, column=0)
+        self.amount = add_entry(self, text=value["amount"], row=2, column=1, padx=(10,0))
+        self.unit = add_entry(self, text=f" {value["unit"]}", row=2, column=2, padx=(0,10))
+        add_label(self, text="Threshold:", row=3, column=0)
+        self.threshold = add_entry(self, text=value["threshold"], row=3, column=1, padx=(10,0))
+        add_label(self, text=f" {value["unit"]}", row=3, column=2, padx=(0,10))
 
-        self.name = create_entry(self, text=value["name"], row=0, column=0, columnspan=3)
-        create_label(self, text="Amount:", row=1, column=0)
-        self.amount = create_entry(self, text=value["amount"], row=1, column=1, padx=(10,0))
-        self.unit = create_entry(self, text=f" {value["unit"]}", row=1, column=2, padx=(0,10))
-        create_label(self, text="Threshold:", row=2, column=0)
-        self.threshold = create_entry(self, text=value["threshold"], row=2, column=1, padx=(10,0))
-        create_label(self, text=f" {value["unit"]}", row=2, column=2, padx=(0,10))
+        add_button(self, text="Save", command=self.handle_save, row=4, column=0)
+        add_button(self, text="Delete", command=self.handle_delete, row=5, column=0)
 
-
-        save_button = ctk.CTkButton(self, text="Save", command=self.handle_save)
-        save_button.grid(row=3, column=0, padx=(10, 10), pady=(10, 10))
 
     def handle_save(self) -> None:
         name = self.name.get().strip()
@@ -96,6 +99,13 @@ class DetailedPane(ctk.CTkFrame):
         self.update_list()
 
 
+    def handle_delete(self) -> None:
+        self.on_delete(self.value["id"])
+        self.update_list()
+        self.destroy()
+
+
+
 class App(ctk.CTk):
     def __init__(self):
         super().__init__()
@@ -109,23 +119,33 @@ class App(ctk.CTk):
 
         self.draw_food_list()
 
+        add_label(self, text="Inventory", row=0, column=0)
+        add_button(self, text="Add", command=self.add_item, row=1, column=0)
+
+
     def draw_food_list(self) -> None:
         food_item_list = FoodItemList(self, self.db.get_food_items())
         food_item_list.grid(row=0, column=1, padx=(10, 10), pady=(10, 10), sticky="nsew")
 
 
-    def update_detailed_pane(self, item: FoodItem) -> None:
-        detailed_pane = DetailedPane(self, item, self.save_changes, self.draw_food_list)
+    def update_detailed_pane(self, item: FoodItem, title: str = "Detailed View") -> None:
+        detailed_pane = DetailedPane(self, item, title, self.save_changes, self.draw_food_list, self.delete_item)
         detailed_pane.grid(row=0, column=2, padx=(10, 10), pady=(10, 10), sticky="nsew")
 
 
-    def save_changes(self, food_item: FoodItem) -> bool:
+    def save_changes(self, food_item: FoodItem):
         if food_item["id"] is not None:
             self.db.update_food_item(food_id=food_item["id"], name=food_item["name"], amount=food_item["amount"], unit=food_item["unit"], threshold=food_item["threshold"])
-            return True
         else:
-            print("ERROR, ID missing") #show actually a error message in the GUI here
-            return False
+            self.db.add_food_items([food_item])
+
+
+    def add_item(self) -> None:
+        self.update_detailed_pane(create_food_item(name="Name", unit="Unit"), title="Add new Item")
+
+
+    def delete_item(self, food_id: int) -> None:
+        self.db.delete_food_item(food_id)
 
 
 app = App()
